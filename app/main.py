@@ -2,6 +2,7 @@ import sys
 from PyQt6.QtWidgets import QApplication
 from app.shell.main_window import MainWindow
 from app.features.items.view import build_items_view
+from app.features.items.Preview import Preview
 
 
 def main():
