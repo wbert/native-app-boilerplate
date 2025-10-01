@@ -9,10 +9,11 @@ from PyQt6.QtWidgets import (
 )
 
 
+# noinspection PyUnresolvedReferences
 class MainWindow(QMainWindow):
     def __init__(self):
         super().__init__()
-        self.setWindowTitle("Notes with Sidebar")
+        self.setWindowTitle("Food Service")
 
         # Central container
         container = QWidget()

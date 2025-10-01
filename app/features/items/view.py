@@ -30,8 +30,8 @@ class ItemsView(QWidget):
 
         # --- UI ---
         root = QVBoxLayout(self)
-
         form = QHBoxLayout()
+
         self.name = QLineEdit()
         self.name.setPlaceholderText("Item name")
         self.price = QLineEdit()
@@ -39,7 +39,7 @@ class ItemsView(QWidget):
         self.stock = QSpinBox()
         self.stock.setRange(0, 10_000)
         self.note = QLineEdit()
-        self.note.setPlaceholderText("Note (optional)")
+        # self.note.setPlaceholderText("Note (optional)")
         self.btn_add = QPushButton("Add / Save")
         self.btn_clear = QPushButton("Clear")
         form.addWidget(QLabel("Name:"))
@@ -48,19 +48,50 @@ class ItemsView(QWidget):
         form.addWidget(self.price)
         form.addWidget(QLabel("Stock:"))
         form.addWidget(self.stock)
-        form.addWidget(self.note, 1)
+        # form.addWidget(self.note, 1)
         form.addWidget(self.btn_add)
         form.addWidget(self.btn_clear)
         root.addLayout(form)
 
-        self.table = QTableWidget(0, 5)
-        self.table.setHorizontalHeaderLabels(["ID", "Name", "Price", "Stock", "Note"])
+        self.table = QTableWidget(0, 4)
+        self.table.setHorizontalHeaderLabels(["ID", "Name", "Price", "Stock"])
         self.table.horizontalHeader().setStretchLastSection(True)
         root.addWidget(self.table)
 
         actions = QHBoxLayout()
         self.btn_refresh = QPushButton("Refresh")
+        self.btn_refresh.setStyleSheet("""
+                    QPushButton {
+                        background-color: #75c6f0;  /* red background */
+                        color: white;               /* white text */
+                        font-weight: bold;
+                        border-radius: 6px;
+                        padding: 6px 12px;
+                    }
+                    QPushButton:hover {
+                        background-color: #74ffbf;  /* darker red on hover */
+                    }
+                    QPushButton:pressed {
+                        background-color: #96281b;  /* even darker red when clicked */
+                    }
+                """)
         self.btn_delete = QPushButton("Delete Selected")
+        self.btn_delete.setStyleSheet("""
+            QPushButton {
+                background-color: #e74c3c;  /* red background */
+                color: white;               /* white text */
+                font-weight: bold;
+                border-radius: 6px;
+                padding: 6px 12px;
+            }
+            QPushButton:hover {
+                background-color: #c0392b;  /* darker red on hover */
+            }
+            QPushButton:pressed {
+                background-color: #96281b;  /* even darker red when clicked */
+            }
+        """)
+
         actions.addWidget(self.btn_refresh)
         actions.addWidget(self.btn_delete)
         root.addLayout(actions)
@@ -146,3 +177,5 @@ class ItemsView(QWidget):
             self.table.setItem(r, 3, QTableWidgetItem(str(it.stock)))
             self.table.setItem(r, 4, QTableWidgetItem(it.note))
             self.table.resizeColumnsToContents()
+
+
