@@ -1,4 +1,4 @@
-# app/core/db_manager.py - FIXED VERSION (PESOS ONLY)
+
 import sqlite3
 import os
 from threading import Lock

@@ -125,7 +125,7 @@ class DatabaseManager:
             return False
 
     def add_bulk_sales(self, cart_items, receipt_id=None):
-        """Add multiple sales records from cart items - FIXED VERSION (NO AUTO-CORRECTION)"""
+        """Add multiple sales records from cart items - FIXED VERSION (NO STOCK UPDATE)"""
         try:
             print(f"🛒 Recording {len(cart_items)} sales from cart with receipt: {receipt_id}")
 
@@ -149,8 +149,8 @@ class DatabaseManager:
 
             print(f"✅ Successfully recorded {success_count}/{len(cart_items)} sales for receipt {receipt_id}")
 
-            # Update stock levels
-            self._update_stock_levels(cart_items)
+            # ⚠️ REMOVED: Stock update should happen ONLY in checkout process, not here
+            # self._update_stock_levels(cart_items)
 
             return success_count > 0
 
@@ -160,9 +160,12 @@ class DatabaseManager:
             traceback.print_exc()
             return False
 
-    def _update_stock_levels(self, cart_items):
-        """Update stock levels after sales"""
+    def update_stock_levels(self, cart_items):
+        """Update stock levels after sales - FIXED VERSION (CALL THIS FROM CHECKOUT)"""
         try:
+            print("🔄 Updating stock levels...")
+            updated_count = 0
+
             for item in cart_items:
                 item_id = item.get('id')
                 quantity = item.get('quantity', 1)
@@ -179,10 +182,13 @@ class DatabaseManager:
                             (new_stock, item_id)
                         )
                         print(f"📦 Updated stock for item {item_id}: {current_stock} -> {new_stock}")
+                        updated_count += 1
 
-            print("✅ Stock levels updated")
+            print(f"✅ Stock levels updated for {updated_count} items")
+            return updated_count > 0
         except Exception as e:
             print(f"❌ Stock update error: {e}")
+            return False
 
     def get_sales_summary(self):
         """Get sales summary without duplication - FIXED VERSION"""

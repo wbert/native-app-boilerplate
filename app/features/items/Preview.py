@@ -575,7 +575,7 @@ class ItemsView(QWidget):
 
             print(f"🛒 Adding to cart: {name} - ₱{price_pesos:.2f}")
 
-            # Use clean add_sale method
+            # Use clean add_sale method - FIXED: Don't update stock here, only in checkout
             if db_manager.add_sale(item_id, name, price_pesos, 1, "preview_cart"):
                 if hasattr(self.cart_view, 'add_item'):
                     self.cart_view.add_item(item_id, name, price_pesos, stock)
@@ -754,3 +754,42 @@ class ItemsView(QWidget):
         """Cleanup resources"""
         if self.auto_refresh_timer:
             self.auto_refresh_timer.stop()
+
+    # NEW METHOD: Update stock after successful checkout
+    def update_stock_after_checkout(self, cart_items):
+        """Update stock after successful checkout - FIXED VERSION"""
+        try:
+            print("🔄 Updating stock after checkout...")
+
+            for item in cart_items:
+                item_id = item['item_id']
+                quantity = item['quantity']
+
+                # Get current stock
+                current_stock = db_manager.fetch_one("SELECT stock FROM items WHERE id = ?", (item_id,))
+                if current_stock:
+                    new_stock = current_stock['stock'] - quantity
+
+                    # Ensure stock doesn't go negative
+                    if new_stock < 0:
+                        new_stock = 0
+                        print(f"⚠️ Warning: Stock for item {item_id} would go negative, setting to 0")
+
+                    # Update stock
+                    success = db_manager.execute(
+                        "UPDATE items SET stock = ? WHERE id = ?",
+                        (new_stock, item_id)
+                    )
+
+                    if success:
+                        print(f"✅ Updated stock for item {item_id}: {current_stock['stock']} -> {new_stock}")
+                    else:
+                        print(f"❌ Failed to update stock for item {item_id}")
+                else:
+                    print(f"❌ Item {item_id} not found in database")
+
+            # Refresh the display
+            self.trigger_immediate_refresh()
+
+        except Exception as e:
+            print(f"❌ Error updating stock after checkout: {e}")
