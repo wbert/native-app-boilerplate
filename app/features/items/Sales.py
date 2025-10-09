@@ -1,10 +1,11 @@
 from PyQt6.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QTableWidget, QTableWidgetItem,
-    QPushButton, QLabel, QHeaderView, QMessageBox, QProgressBar
+    QPushButton, QLabel, QHeaderView, QMessageBox, QProgressBar, QMenu
 )
-from PyQt6.QtGui import QFont
+from PyQt6.QtGui import QFont, QAction
 from PyQt6.QtCore import Qt, QTimer
 from app.core.db_manager import db_manager
+import os
 
 
 class SalesView(QWidget):
@@ -43,17 +44,17 @@ class SalesView(QWidget):
 
         # Total Sales Card
         total_card = self._create_stat_card("💰 Total Sales", "₱0.00", "#10B981")
-        # Items Sold Card
-        items_card = self._create_stat_card("📦 Transactions", "0", "#3B82F6")
+        # Transactions Card
+        transactions_card = self._create_stat_card("📦 Transactions", "0", "#3B82F6")
         # Average Sale Card
         avg_card = self._create_stat_card("📈 Avg Sale", "₱0.00", "#8B5CF6")
 
         stats_layout.addWidget(total_card)
-        stats_layout.addWidget(items_card)
+        stats_layout.addWidget(transactions_card)
         stats_layout.addWidget(avg_card)
         layout.addWidget(stats_container)
 
-        # Toggle Button for Item Analytics
+        # Analytics Toggle Button
         toggle_container = QWidget()
         toggle_container.setStyleSheet("background: transparent;")
         toggle_layout = QHBoxLayout(toggle_container)
@@ -137,26 +138,33 @@ class SalesView(QWidget):
         """)
         layout.addWidget(self.table)
 
-        # Debug Button (temporary)
-        self.btn_debug = QPushButton("🐛 Debug Database")
-        self.btn_debug.setFont(QFont("Arial", 10))
-        self.btn_debug.setFixedHeight(35)
-        self.btn_debug.setStyleSheet("""
-            QPushButton {
-                background: #EF4444; color: white; padding: 8px 16px;
-                border-radius: 6px; border: 2px solid #DC2626;
-            }
-            QPushButton:hover { background: #FCA5A5; }
-            QPushButton:pressed { background: #B91C1C; }
-        """)
-        self.btn_debug.clicked.connect(self.debug_database)
-
-        # Buttons
+        # Buttons - REMOVED Debug and Emergency Reset from main UI
         buttons_container = QWidget()
         buttons_container.setStyleSheet("background: transparent;")
         buttons_layout = QHBoxLayout(buttons_container)
         buttons_layout.setContentsMargins(0, 5, 0, 0)
         buttons_layout.setSpacing(10)
+
+        # Settings dropdown button
+        self.btn_settings = QPushButton("⚙️ Settings")
+        self.btn_settings.setFont(QFont("Arial", 11, QFont.Weight.Bold))
+        self.btn_settings.setFixedHeight(40)
+        self.btn_settings.setStyleSheet("""
+            QPushButton {
+                background: #6B7280; 
+                color: white; 
+                padding: 8px 16px;
+                border-radius: 6px; 
+                border: 2px solid #4B5563;
+            }
+            QPushButton:hover { 
+                background: #9CA3AF; 
+            }
+            QPushButton:pressed { 
+                background: #4B5563; 
+            }
+        """)
+        self.btn_settings.clicked.connect(self.show_settings_menu)
 
         self.btn_refresh = QPushButton("🔄 Refresh")
         self.btn_clear = QPushButton("🗑️ Clear Sales")
@@ -176,11 +184,55 @@ class SalesView(QWidget):
         self.btn_refresh.clicked.connect(self.load_data)
         self.btn_clear.clicked.connect(self.clear_all)
 
-        buttons_layout.addWidget(self.btn_debug)
+        buttons_layout.addWidget(self.btn_settings)
         buttons_layout.addWidget(self.btn_refresh)
         buttons_layout.addStretch()
         buttons_layout.addWidget(self.btn_clear)
         layout.addWidget(buttons_container)
+
+    def show_settings_menu(self):
+        """Show settings dropdown menu"""
+        menu = QMenu(self)
+        menu.setStyleSheet("""
+            QMenu {
+                background: white;
+                border: 2px solid #1E90FF;
+                border-radius: 6px;
+                padding: 5px;
+            }
+            QMenu::item {
+                padding: 8px 16px;
+                border-radius: 4px;
+                color: #1E3A8A;
+            }
+            QMenu::item:selected {
+                background: #1E90FF;
+                color: white;
+            }
+        """)
+
+        # Debug Database action
+        debug_action = QAction("🐛 Debug Database", self)
+        debug_action.triggered.connect(self.debug_database)
+        menu.addAction(debug_action)
+
+        # Emergency Reset action
+        reset_action = QAction("🚨 Emergency Reset", self)
+        reset_action.triggered.connect(self.emergency_reset)
+        menu.addAction(reset_action)
+
+        # Add Sample Data action
+        sample_action = QAction("📊 Add Sample Data", self)
+        sample_action.triggered.connect(self.add_sample_data)
+        menu.addAction(sample_action)
+
+        # Clean Duplicates action
+        clean_action = QAction("🧹 Clean Duplicates", self)
+        clean_action.triggered.connect(self.clean_duplicates)
+        menu.addAction(clean_action)
+
+        # Show menu below the button
+        menu.exec(self.btn_settings.mapToGlobal(self.btn_settings.rect().bottomLeft()))
 
     def _create_stat_card(self, title, value, color):
         """Create a statistic card with graph-style design"""
@@ -255,94 +307,66 @@ class SalesView(QWidget):
             self.progress_container.setVisible(False)
 
     def load_data(self):
-        """Load sales data with graph-style analytics - FIXED DATA READING"""
+        """Load sales data - COMPLETELY FIXED VERSION (No Duplication)"""
         try:
-            # First, let's check if we need to add receipt_id column
-            self._ensure_columns()
+            # Use the fixed method from db_manager to get proper summary
+            summary = db_manager.get_sales_summary()
 
-            # Get all sales data with receipt_id
-            sales_data = db_manager.fetch_all("""
-                SELECT item_name, price_cents, quantity, receipt_id 
-                FROM sales ORDER BY created_at DESC
-            """)
+            total_sales = summary['total_sales']
+            transaction_count = summary['transaction_count']
+            all_sales = summary['all_sales']
 
-            print(f"📊 Loaded {len(sales_data)} sales records from database")
-
-            # DEBUG: Print actual data to see what we're getting
-            print("🔍 Raw sales data:")
-            for i, row in enumerate(sales_data):
-                print(f"  {i}: {dict(row)}")  # Convert Row to dict for proper display
+            print(f"📊 Loaded {len(all_sales)} sales records, {transaction_count} transactions")
 
             self.sales_data.clear()
-            self.table.setRowCount(len(sales_data))
+            self.table.setRowCount(len(all_sales))
 
-            total_sales = 0
-            total_quantity = 0
+            total_items_sold = 0
             self.item_quantities = {}  # Store for analytics
 
-            # Count unique transactions (receipts) instead of individual items
-            unique_receipts = set()
-
-            for i, row in enumerate(sales_data):
-                # Convert row to dictionary to ensure proper access
+            for i, row in enumerate(all_sales):
                 row_dict = dict(row)
                 name = row_dict.get('item_name', 'Unknown')
-                price_cents = row_dict.get('price_cents', 0)
+                price_pesos = row_dict.get('price_pesos', 0)
                 qty = row_dict.get('quantity', 0)
                 receipt_id = row_dict.get('receipt_id')
 
-                print(f"🛒 Processing: {name}, Price: {price_cents}, Qty: {qty}, Receipt: {receipt_id}")
-
                 # Convert to proper types
                 try:
-                    price_cents = int(price_cents)
+                    price_pesos = float(price_pesos)
                     qty = int(qty)
                 except (ValueError, TypeError):
-                    print(f"⚠️ Invalid data types for {name}, using defaults")
-                    price_cents = 0
+                    price_pesos = 0
                     qty = 0
 
-                price = price_cents / 100
-                subtotal = price * qty
+                subtotal = price_pesos * qty
+                total_items_sold += qty
 
                 self.sales_data.append({
                     'name': name,
-                    'price': price,
+                    'price': price_pesos,
                     'qty': qty,
-                    'subtotal': subtotal
+                    'subtotal': subtotal,
+                    'receipt_id': receipt_id
                 })
-
-                # Accumulate totals
-                total_sales += subtotal
-                total_quantity += qty
-
-                # Track unique receipts for transaction count
-                if receipt_id:
-                    unique_receipts.add(receipt_id)
-                else:
-                    # If no receipt_id, count each item as separate transaction (fallback for old data)
-                    unique_receipts.add(f"fallback_{i}")
 
                 # Track item quantities for analytics
                 if name not in self.item_quantities:
                     self.item_quantities[name] = 0
                 self.item_quantities[name] += qty
 
-                # Set table items - THIS SHOWS ALL ITEMS IN THE TABLE
+                # Set table items
                 self.table.setItem(i, 0, QTableWidgetItem(str(name)))
-                self.table.setItem(i, 1, QTableWidgetItem(f"₱{price:.2f}"))
+                self.table.setItem(i, 1, QTableWidgetItem(f"₱{price_pesos:.2f}"))
                 self.table.setItem(i, 2, QTableWidgetItem(str(qty)))
                 self.table.setItem(i, 3, QTableWidgetItem(f"₱{subtotal:.2f}"))
 
-            # Count transactions based on unique receipts
-            transaction_count = len(unique_receipts) if unique_receipts else len(sales_data)
-
             print(f"💰 Total Sales: ₱{total_sales:.2f}")
             print(f"📦 Transactions: {transaction_count}")
-            print(f"📈 Unique Receipts: {unique_receipts}")
+            print(f"🛍️ Total Items Sold: {total_items_sold}")
 
-            # Update stats cards - Use transaction_count for "Transactions"
-            self._update_stat_cards(total_sales, transaction_count, transaction_count)
+            # Update stats cards
+            self._update_stat_cards(total_sales, transaction_count, total_items_sold)
 
             # Update progress bars if analytics are visible
             if self.showing_item_analytics:
@@ -353,41 +377,28 @@ class SalesView(QWidget):
             import traceback
             traceback.print_exc()
 
-    def _ensure_columns(self):
-        """Ensure all required columns exist in the sales table"""
-        try:
-            # Check if receipt_id column exists
-            columns = db_manager.fetch_all("PRAGMA table_info(sales)")
-            column_names = [col['name'] for col in columns]
-            print(f"📋 Sales table columns: {column_names}")
-
-            if 'receipt_id' not in column_names:
-                print("🔄 Adding receipt_id column to sales table...")
-                db_manager.execute_query("ALTER TABLE sales ADD COLUMN receipt_id TEXT")
-                print("✅ Added receipt_id column to sales table")
-
-        except Exception as e:
-            print(f"Error ensuring columns: {e}")
-
-    def _update_stat_cards(self, total_sales, transaction_count, avg_base_count):
-        """Update the statistic cards with current data"""
+    def _update_stat_cards(self, total_sales, transaction_count, total_items_sold):
+        """Update the statistic cards with current data - FIXED VERSION"""
         # Update labels
         self.total_sales_label.setText(f"₱{total_sales:.2f}")
         self.items_sold_label.setText(str(transaction_count))
 
-        avg_sale = total_sales / avg_base_count if avg_base_count > 0 else 0
+        # Calculate average sale per transaction (not per item)
+        avg_sale = total_sales / transaction_count if transaction_count > 0 else 0
         self.avg_sale_label.setText(f"₱{avg_sale:.2f}")
 
+        print(f"📊 Stats Updated: Total=₱{total_sales:.2f}, Transactions={transaction_count}, Avg=₱{avg_sale:.2f}")
+
         # Update progress bars (scaled for visual effect)
-        max_total = max(total_sales, 1000)
+        max_total = max(total_sales, 1000) or 1
         total_percent = min(int((total_sales / max_total) * 100), 100)
         self.total_progress.setValue(total_percent)
 
-        max_transactions = max(transaction_count, 10)
+        max_transactions = max(transaction_count, 10) or 1
         transaction_percent = min(int((transaction_count / max_transactions) * 100), 100)
         self.items_progress.setValue(transaction_percent)
 
-        max_avg = max(avg_sale, 100)
+        max_avg = max(avg_sale, 100) or 1
         avg_percent = min(int((avg_sale / max_avg) * 100), 100)
         self.avg_progress.setValue(avg_percent)
 
@@ -415,7 +426,7 @@ class SalesView(QWidget):
 
         # Get top 5 items by quantity
         top_items = sorted(item_quantities.items(), key=lambda x: x[1], reverse=True)[:5]
-        max_quantity = max(item_quantities.values())
+        max_quantity = max(item_quantities.values()) or 1  # Avoid division by zero
 
         for item_name, quantity in top_items:
             item_widget = QWidget()
@@ -461,61 +472,34 @@ class SalesView(QWidget):
 
             self.progress_bars_layout.addWidget(item_widget)
 
-    def add_sale(self, item_id, name, price_cents, quantity=1, receipt_id=None):
-        """Add sale record for a single item"""
+    def add_sale(self, item_id, name, price_pesos, quantity=1, receipt_id=None):
+        """Add sale record for a single item - FIXED VERSION"""
         try:
-            print(f"💰 Recording sale: {name} - ₱{price_cents / 100:.2f} x {quantity}")
-
-            db_manager.execute_query(
-                "INSERT INTO sales (item_id, item_name, price_cents, quantity, receipt_id) VALUES (?, ?, ?, ?, ?)",
-                (item_id, name, price_cents, quantity, receipt_id)
-            )
-            print(f"✅ Created new sale record for {name}")
-
-            # Refresh UI
-            QTimer.singleShot(50, self.load_data)
-            return True
+            # Use db_manager's add_sale which has duplicate prevention
+            success = db_manager.add_sale(item_id, name, price_pesos, quantity, receipt_id)
+            if success:
+                # Refresh UI
+                QTimer.singleShot(50, self.load_data)
+            return success
 
         except Exception as e:
             print(f"❌ Add sale error: {e}")
             return False
 
     def add_bulk_sales(self, cart_items, receipt_id=None):
-        """Add multiple sales records from cart items"""
+        """Add multiple sales records from cart items - USE DB_MANAGER VERSION"""
         try:
-            print(f"🛒 Recording {len(cart_items)} sales from cart...")
-
-            success_count = 0
-            for item in cart_items:
-                item_id = item.get('id')
-                name = item.get('name')
-                price = item.get('price')
-                quantity = item.get('quantity', 1)
-
-                if item_id and name and price:
-                    # FIXED: Proper price conversion to cents
-                    if isinstance(price, float) and price <= 1000:  # Reasonable peso price
-                        price_cents = int(price * 100)
-                        print(f"💰 Converted {price} pesos to {price_cents} cents")
-                    else:
-                        price_cents = int(price)
-                        print(f"💰 Using price as cents: {price_cents}")
-
-                    # Create individual sale record for each item in cart
-                    db_manager.execute_query(
-                        "INSERT INTO sales (item_id, item_name, price_cents, quantity, receipt_id) VALUES (?, ?, ?, ?, ?)",
-                        (item_id, name, price_cents, quantity, receipt_id)
-                    )
-                    success_count += 1
-
-            print(f"✅ Successfully recorded {success_count}/{len(cart_items)} sales")
-
-            # Refresh UI
-            QTimer.singleShot(50, self.load_data)
-            return success_count > 0
+            # Use db_manager's method which has duplicate prevention
+            success = db_manager.add_bulk_sales(cart_items, receipt_id)
+            if success:
+                # Refresh UI
+                QTimer.singleShot(50, self.load_data)
+            return success
 
         except Exception as e:
             print(f"❌ Bulk sales error: {e}")
+            import traceback
+            traceback.print_exc()
             return False
 
     def clear_all(self):
@@ -543,46 +527,79 @@ class SalesView(QWidget):
         print("✅ ReceiptView connected to SalesView")
 
     def debug_database(self):
-        """Debug method to check database structure and data - FIXED DATA DISPLAY"""
+        """Debug method to check database structure and data"""
         try:
-            # Check table structure
-            columns = db_manager.fetch_all("PRAGMA table_info(sales)")
-            print("📋 Sales table columns:")
-            for col in columns:
-                print(f"  - {col['name']} ({col['type']})")
+            db_manager.debug_database_state()
+            QMessageBox.information(self, "Debug Complete", "Check console for database debug information!")
+        except Exception as e:
+            QMessageBox.critical(self, "Debug Error", f"Debug failed: {str(e)}")
 
-            # Check data count
-            count_result = db_manager.fetch_one("SELECT COUNT(*) as count FROM sales")
-            print(f"📊 Total records in sales table: {count_result['count']}")
+    def emergency_reset(self):
+        """Emergency database reset"""
+        try:
+            reply = QMessageBox.question(
+                self,
+                "EMERGENCY RESET",
+                "⚠️ WARNING: This will DELETE ALL DATA and reset the database!\n\n"
+                "This cannot be undone. Continue?",
+                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No
+            )
 
-            # Check sample data - FIXED to show actual values
-            sample_data = db_manager.fetch_all("SELECT * FROM sales LIMIT 5")
-            print("🔍 Sample data (showing actual values):")
-            for row in sample_data:
-                row_dict = dict(row)
-                print(f"  - {row_dict}")
+            if reply == QMessageBox.StandardButton.Yes:
+                # Use db_manager's method
+                db_manager.emergency_cleanup()
 
-            # Check if we have any data at all
-            if count_result['count'] > 0:
-                # Test reading one record properly
-                test_record = db_manager.fetch_one("SELECT * FROM sales LIMIT 1")
-                if test_record:
-                    test_dict = dict(test_record)
-                    print("🧪 Test record details:")
-                    for key, value in test_dict.items():
-                        print(f"    {key}: {value} (type: {type(value).__name__})")
-                else:
-                    print("❌ No test record found")
-            else:
-                print("📭 Sales table is empty")
+                # Delete and recreate database
+                if os.path.exists('app.db'):
+                    os.remove('app.db')
+                    print("🗑️ Database file deleted")
 
-            # Check connection
-            self.check_connection()
+                # Reinitialize database
+                db_manager._init_db()
+
+                QMessageBox.information(self, "Reset Complete", "Database has been completely reset!")
+                self.load_data()
 
         except Exception as e:
-            print(f"❌ Debug error: {e}")
-            import traceback
-            traceback.print_exc()
+            QMessageBox.critical(self, "Reset Error", f"Error: {str(e)}")
+
+    def clean_duplicates(self):
+        """Clean duplicate sales records"""
+        try:
+            reply = QMessageBox.question(
+                self,
+                "Clean Duplicates",
+                "This will remove duplicate sales records. Continue?",
+                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No
+            )
+
+            if reply == QMessageBox.StandardButton.Yes:
+                db_manager.emergency_cleanup()
+                self.load_data()
+                QMessageBox.information(self, "Clean Complete", "Duplicate sales records have been removed!")
+
+        except Exception as e:
+            QMessageBox.critical(self, "Clean Error", f"Error: {str(e)}")
+
+    def add_sample_data(self):
+        """Add sample sales data for testing"""
+        try:
+            sample_sales = [
+                (1, "Coffee", 150.00, 2, "REC-001"),
+                (2, "Sandwich", 75.00, 1, "REC-001"),
+                (3, "Coffee", 150.00, 1, "REC-002"),
+                (4, "Cake", 120.00, 3, "REC-003"),
+            ]
+
+            for item_id, name, price_pesos, quantity, receipt_id in sample_sales:
+                db_manager.add_sale(item_id, name, price_pesos, quantity, receipt_id)
+
+            print("✅ Sample data added")
+            self.load_data()
+            QMessageBox.information(self, "Sample Data", "Sample sales data has been added!")
+
+        except Exception as e:
+            QMessageBox.critical(self, "Sample Data Error", f"Error: {str(e)}")
 
     def check_connection(self):
         """Check if receipt view is properly connected"""
@@ -590,34 +607,3 @@ class SalesView(QWidget):
             print("✅ ReceiptView is connected to SalesView")
         else:
             print("❌ ReceiptView is NOT connected to SalesView")
-
-    def force_add_test_sale(self):
-        """Force add a test sale for debugging"""
-        try:
-            print("🧪 Adding test sale...")
-            self.add_sale(1, "Test Item", 3800, 2, "TEST-123")
-            print("✅ Test sale added")
-        except Exception as e:
-            print(f"❌ Test sale failed: {e}")
-
-    def add_sample_data(self):
-        """Add sample sales data for testing"""
-        try:
-            sample_sales = [
-                (1, "Coffee", 15000, 2, "REC-001"),  # ₱150.00 x 2
-                (2, "Sandwich", 7500, 1, "REC-001"),  # ₱75.00 x 1
-                (3, "Coffee", 15000, 1, "REC-002"),  # ₱150.00 x 1
-                (4, "Cake", 12000, 3, "REC-003"),  # ₱120.00 x 3
-            ]
-
-            for item_id, name, price_cents, quantity, receipt_id in sample_sales:
-                db_manager.execute_query(
-                    "INSERT INTO sales (item_id, item_name, price_cents, quantity, receipt_id) VALUES (?, ?, ?, ?, ?)",
-                    (item_id, name, price_cents, quantity, receipt_id)
-                )
-
-            print("✅ Sample data added")
-            self.load_data()
-
-        except Exception as e:
-            print(f"❌ Sample data error: {e}")

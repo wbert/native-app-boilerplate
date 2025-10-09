@@ -515,7 +515,7 @@ class ReceiptView(QWidget):
             self.preview.setText(f"Error generating receipt: {str(e)}")
 
     def add_items_from_cart(self, cart_items):
-        """Add items from cart and process purchase - FIXED PRICE CONVERSION"""
+        """Add items from cart and process purchase - FIXED VERSION"""
         try:
             print(f"🛒 Adding {len(cart_items)} items from cart to receipt")
 
@@ -523,9 +523,8 @@ class ReceiptView(QWidget):
             self.receipt.clear()
             print("✅ Receipt cleared")
 
-            # Add all items from cart to receipt
+            # Add all items from cart to receipt - USE PRICES AS-IS
             for item in cart_items:
-                # FIXED: Proper price conversion
                 original_price = item['price']
 
                 # Convert to float first
@@ -534,13 +533,7 @@ class ReceiptView(QWidget):
                 else:
                     price = float(original_price)
 
-                # If price is stored in cents (large number), convert to pesos
-                # Assuming normal item prices are less than 1000 pesos
-                if price >= 100:
-                    price = price / 100
-                    print(f"💰 Converted {original_price} cents to ₱{price:.2f}")
-                else:
-                    print(f"💰 Using price as is: ₱{price:.2f}")
+                print(f"💰 Adding item: {item['name']} - Price: ₱{price:.2f}")
 
                 self.receipt.add_item(item["name"], price, item["quantity"])
 
@@ -561,34 +554,12 @@ class ReceiptView(QWidget):
                 if stock_success:
                     print("✅ Stock updated successfully")
 
-                    # ADD SALES RECORDS with receipt_id - FIXED PRICE CONVERSION
+                    # ADD SALES RECORDS with receipt_id - USE SAME PRICES (NO CONVERSION)
                     if self.sales_view and hasattr(self.sales_view, 'add_bulk_sales'):
                         print("🔄 Calling SalesView to add sales records...")
 
-                        # Create a copy of cart_items with prices converted to cents
-                        sales_cart_items = []
-                        for item in cart_items:
-                            sales_item = item.copy()
-                            original_price = sales_item['price']
-
-                            # Convert to float first
-                            if isinstance(original_price, str):
-                                price_float = float(original_price)
-                            else:
-                                price_float = float(original_price)
-
-                            # Convert to cents for sales records
-                            if price_float <= 1000:  # If it's already in pesos, convert to cents
-                                price_cents = int(price_float * 100)
-                                print(f"💰 Converting ₱{price_float:.2f} to {price_cents} cents for sales record")
-                            else:  # If it's already in cents, use as is
-                                price_cents = int(price_float)
-                                print(f"💰 Using {price_cents} cents for sales record")
-
-                            sales_item['price'] = price_cents
-                            sales_cart_items.append(sales_item)
-
-                        sales_success = self.sales_view.add_bulk_sales(sales_cart_items, self.receipt.receipt_number)
+                        # Use cart_items AS-IS - no price conversion
+                        sales_success = self.sales_view.add_bulk_sales(cart_items, self.receipt.receipt_number)
                         if sales_success:
                             print("✅ Sales records added successfully")
                         else:
@@ -628,7 +599,6 @@ class ReceiptView(QWidget):
             # Create a temporary receipt for the popup
             temp_receipt = Receipt()
             for item in cart_items:
-                # FIXED: Proper price conversion
                 original_price = item['price']
 
                 # Convert to float first
@@ -636,10 +606,6 @@ class ReceiptView(QWidget):
                     price = float(original_price)
                 else:
                     price = float(original_price)
-
-                # If price is stored in cents (large number), convert to pesos
-                if price >= 100:
-                    price = price / 100
 
                 temp_receipt.add_item(item["name"], price, item["quantity"])
 

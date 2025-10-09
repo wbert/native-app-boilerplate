@@ -16,7 +16,7 @@ def Preview_main(sales_view: SalesView) -> QWidget:
 
 
 class ItemsView(QWidget):
-    """Optimized Items View with auto-refresh and better performance"""
+    """FIXED Items View with proper database handling"""
 
     # Constants for styling
     STYLES = {
@@ -39,7 +39,39 @@ class ItemsView(QWidget):
         self.auto_refresh_timer = None
         self.init_ui()
         self.initialize_cart()
+
+        # Test database connection and content
+        self.debug_database_state()
+
         self.start_auto_refresh()
+
+    def debug_database_state(self):
+        """Debug method to see database state"""
+        try:
+            print("\n🔍 DEBUGGING DATABASE STATE...")
+
+            # Check what tables exist
+            tables = db_manager.fetch_all("SELECT name FROM sqlite_master WHERE type='table'")
+            print(f"📋 Tables in database: {[table['name'] for table in tables]}")
+
+            # Check items table structure
+            items_schema = db_manager.fetch_all("PRAGMA table_info(items)")
+            print("📊 Items table columns:")
+            for col in items_schema:
+                print(f"   - {col['name']} ({col['type']})")
+
+            # Check actual data in items table
+            all_items = db_manager.fetch_all("SELECT * FROM items")
+            print(f"📦 Actual data in items table ({len(all_items)} rows):")
+            for item in all_items:
+                item_dict = dict(item)
+                print(f"   {item_dict}")
+
+            return len(all_items) > 0
+
+        except Exception as e:
+            print(f"❌ Debug error: {e}")
+            return False
 
     def set_receipt_view(self, receipt_view):
         """Set the receipt view and propagate to cart"""
@@ -71,27 +103,27 @@ class ItemsView(QWidget):
         title.setFont(QFont("Arial", 18, QFont.Weight.Bold))
         title.setAlignment(Qt.AlignmentFlag.AlignCenter)
         title.setStyleSheet(f"""
-            QLabel {{
-                color: {self.STYLES['title_text']};
-                background: {self.STYLES['title_background']};
-                padding: 15px;
-                border-radius: 10px;
-                border: 2px solid {self.STYLES['title_text']};
-            }}
-        """)
+                QLabel {{
+                    color: {self.STYLES['title_text']};
+                    background: {self.STYLES['title_background']};
+                    padding: 15px;
+                    border-radius: 10px;
+                    border: 2px solid {self.STYLES['title_text']};
+                }}
+            """)
         parent_layout.addWidget(title)
 
     def _create_search_section(self, parent_layout):
         """Create the search section"""
         search_container = QWidget()
         search_container.setStyleSheet("""
-            QWidget {
-                background: #FFFFFF;
-                border-radius: 8px;
-                padding: 10px;
-                border: 2px solid #1E90FF;
-            }
-        """)
+                QWidget {
+                    background: #FFFFFF;
+                    border-radius: 8px;
+                    padding: 10px;
+                    border: 2px solid #1E90FF;
+                }
+            """)
 
         search_layout = QHBoxLayout(search_container)
         search_layout.setContentsMargins(10, 5, 10, 5)
@@ -103,19 +135,19 @@ class ItemsView(QWidget):
         self.search_input = QLineEdit()
         self.search_input.setPlaceholderText("Enter item name to search...")
         self.search_input.setStyleSheet("""
-            QLineEdit {
-                border: 2px solid #1E90FF;
-                border-radius: 6px;
-                padding: 8px;
-                font-size: 11px;
-                background: #FFFFFF;
-                font-family: "Arial";
-            }
-            QLineEdit:focus {
-                border-color: #FFD700;
-                background: #FFFFFF;
-            }
-        """)
+                QLineEdit {
+                    border: 2px solid #1E90FF;
+                    border-radius: 6px;
+                    padding: 8px;
+                    font-size: 11px;
+                    background: #FFFFFF;
+                    font-family: "Arial";
+                }
+                QLineEdit:focus {
+                    border-color: #FFD700;
+                    background: #FFFFFF;
+                }
+            """)
         self.search_input.textChanged.connect(self.search_items)
 
         search_layout.addWidget(search_label)
@@ -123,75 +155,86 @@ class ItemsView(QWidget):
         parent_layout.addWidget(search_container)
 
     def _create_table(self, parent_layout):
-        """Create the items table"""
-        self.table = QTableWidget(0, 5)
-        self.table.setHorizontalHeaderLabels(["ID", "Name", "Price", "Stock", "Add to Cart"])
-        self.table.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
+        """Create the items table - FIXED VERSION"""
+        try:
+            self.table = QTableWidget(0, 5)
+            self.table.setHorizontalHeaderLabels(["ID", "Name", "Price", "Stock", "Add to Cart"])
+            self.table.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
 
-        # Configure header
-        header = self.table.horizontalHeader()
-        header.setSectionResizeMode(0, QHeaderView.ResizeMode.Fixed)
-        header.setSectionResizeMode(1, QHeaderView.ResizeMode.Stretch)
-        header.setSectionResizeMode(2, QHeaderView.ResizeMode.Fixed)
-        header.setSectionResizeMode(3, QHeaderView.ResizeMode.Fixed)
-        header.setSectionResizeMode(4, QHeaderView.ResizeMode.Fixed)
+            # Configure header
+            header = self.table.horizontalHeader()
+            header.setSectionResizeMode(0, QHeaderView.ResizeMode.Fixed)
+            header.setSectionResizeMode(1, QHeaderView.ResizeMode.Stretch)
+            header.setSectionResizeMode(2, QHeaderView.ResizeMode.Fixed)
+            header.setSectionResizeMode(3, QHeaderView.ResizeMode.Fixed)
+            header.setSectionResizeMode(4, QHeaderView.ResizeMode.Fixed)
 
-        # Set column widths
-        self.table.setColumnWidth(0, 60)
-        self.table.setColumnWidth(1, 300)
-        self.table.setColumnWidth(2, 120)
-        self.table.setColumnWidth(3, 100)
-        self.table.setColumnWidth(4, 120)
+            # Set column widths
+            self.table.setColumnWidth(0, 60)
+            self.table.setColumnWidth(1, 300)
+            self.table.setColumnWidth(2, 120)
+            self.table.setColumnWidth(3, 100)
+            self.table.setColumnWidth(4, 120)
 
-        # Table styling
-        self.table.verticalHeader().setDefaultSectionSize(45)
-        self.table.verticalHeader().setVisible(False)
-        self.table.setAlternatingRowColors(True)
-        self.table.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
+            # Table styling
+            self.table.verticalHeader().setDefaultSectionSize(45)
+            self.table.verticalHeader().setVisible(False)
+            self.table.setAlternatingRowColors(True)
+            self.table.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
+            self.table.setSelectionBehavior(QTableWidget.SelectionBehavior.SelectRows)
+            self.table.setSelectionMode(QTableWidget.SelectionMode.SingleSelection)
 
-        self.table.setStyleSheet("""
-            QTableWidget {
-                background-color: #FFFFFF;
-                alternate-background-color: #F8FAFC;
-                gridline-color: #1E90FF;
-                border: 2px solid #1E90FF;
-                border-radius: 8px;
-                font-size: 11px;
-                font-family: "Arial";
-            }
-            QTableWidget::item {
-                padding: 8px;
-                border-bottom: 1px solid #E2E8F0;
-                color: #2F4F4F;
-            }
-            QTableWidget::item:selected {
-                background-color: #FFD700;
-                color: #1E3A8A;
-            }
-            QHeaderView::section {
-                background: #1E90FF;
-                color: #FFFFFF;
-                font-weight: bold;
-                padding: 10px;
-                border: none;
-                font-size: 12px;
-                font-family: "Arial";
-            }
-        """)
-        parent_layout.addWidget(self.table)
+            self.table.setStyleSheet("""
+                    QTableWidget {
+                        background-color: #FFFFFF;
+                        alternate-background-color: #F8FAFC;
+                        gridline-color: #1E90FF;
+                        border: 2px solid #1E90FF;
+                        border-radius: 8px;
+                        font-size: 11px;
+                        font-family: "Arial";
+                    }
+                    QTableWidget::item {
+                        padding: 8px;
+                        border-bottom: 1px solid #E2E8F0;
+                        color: #2F4F4F;
+                    }
+                    QTableWidget::item:selected {
+                        background-color: #FFD700;
+                        color: #1E3A8A;
+                    }
+                    QHeaderView::section {
+                        background: #1E90FF;
+                        color: #FFFFFF;
+                        font-weight: bold;
+                        padding: 10px;
+                        border: none;
+                        font-size: 12px;
+                        font-family: "Arial";
+                    }
+                """)
+
+            print("✅ Table created successfully")
+            parent_layout.addWidget(self.table)
+
+        except Exception as e:
+            print(f"❌ Table creation error: {e}")
+            # Create fallback table
+            self.table = QTableWidget(0, 5)
+            parent_layout.addWidget(self.table)
 
     def _create_simple_cart_section(self, parent_layout):
         """Create simple blue cart section without gradients or borders"""
         cart_container = QWidget()
         cart_container.setFixedHeight(40)
         cart_container.setStyleSheet(f"""
-            QWidget {{
-                background: {self.STYLES['cart_blue']};
-                border-radius: 0px;
-                padding: 8px;
-                border: none;
-            }}
-        """)
+                QWidget {{
+                    background: {self.STYLES['cart_blue']};
+                    border-radius: 0px;
+                    padding: 8px;
+                    border: none;
+                }}
+            """)
 
         cart_layout = QHBoxLayout(cart_container)
         cart_layout.setContentsMargins(10, 5, 10, 5)
@@ -243,20 +286,20 @@ class ItemsView(QWidget):
         button.setFixedHeight(28)
         button.setMinimumWidth(80)
         button.setStyleSheet(f"""
-            QPushButton {{
-                background: {self.STYLES['success_green']};
-                color: #FFFFFF;
-                padding: 6px 12px;
-                border-radius: 4px;
-                border: none;
-            }}
-            QPushButton:hover {{
-                background: #22C55E;
-            }}
-            QPushButton:pressed {{
-                background: #15803D;
-            }}
-        """)
+                QPushButton {{
+                    background: {self.STYLES['success_green']};
+                    color: #FFFFFF;
+                    padding: 6px 12px;
+                    border-radius: 4px;
+                    border: none;
+                }}
+                QPushButton:hover {{
+                    background: #22C55E;
+                }}
+                QPushButton:pressed {{
+                    background: #15803D;
+                }}
+            """)
         button.clicked.connect(callback)
         return button
 
@@ -267,20 +310,20 @@ class ItemsView(QWidget):
         button.setFixedHeight(28)
         button.setMinimumWidth(70)
         button.setStyleSheet(f"""
-            QPushButton {{
-                background: #FFFFFF;
-                color: {self.STYLES['cart_blue']};
-                padding: 6px 12px;
-                border-radius: 4px;
-                border: none;
-            }}
-            QPushButton:hover {{
-                background: #F0F8FF;
-            }}
-            QPushButton:pressed {{
-                background: #E6F3FF;
-            }}
-        """)
+                QPushButton {{
+                    background: #FFFFFF;
+                    color: {self.STYLES['cart_blue']};
+                    padding: 6px 12px;
+                    border-radius: 4px;
+                    border: none;
+                }}
+                QPushButton:hover {{
+                    background: #F0F8FF;
+                }}
+                QPushButton:pressed {{
+                    background: #E6F3FF;
+                }}
+            """)
         button.clicked.connect(callback)
         return button
 
@@ -319,10 +362,10 @@ class ItemsView(QWidget):
         print("✅ ReceiptView connected to CartView")
 
     def start_auto_refresh(self):
-        """Start auto-refresh timer (every 10 seconds for better responsiveness)"""
+        """Start auto-refresh timer"""
         self.auto_refresh_timer = QTimer()
         self.auto_refresh_timer.timeout.connect(self.auto_refresh)
-        self.auto_refresh_timer.start(10000)  # 10 seconds for better UX
+        self.auto_refresh_timer.start(10000)  # 10 seconds
         print("🔄 Auto-refresh started (10s interval)")
 
     def auto_refresh(self):
@@ -334,63 +377,125 @@ class ItemsView(QWidget):
             print(f"❌ Auto-refresh error: {e}")
 
     def load_data(self):
-        """Load items data with error handling"""
+        """LOAD DATA - FIXED VERSION"""
         try:
             search_text = self.search_input.text().strip()
+
+            print(f"🔍 Loading data with search: '{search_text}'")
+
+            # Simple, direct query with price_pesos
             if search_text:
                 rows = db_manager.fetch_all(
-                    "SELECT id, name, price_cents, stock FROM items WHERE name LIKE ? ORDER BY id DESC",
+                    "SELECT id, name, price_pesos, stock FROM items WHERE name LIKE ? ORDER BY id DESC",
                     (f"%{search_text}%",)
                 )
             else:
                 rows = db_manager.fetch_all(
-                    "SELECT id, name, price_cents, stock FROM items ORDER BY id DESC"
+                    "SELECT id, name, price_pesos, stock FROM items ORDER BY id DESC"
                 )
+
+            print(f"✅ Loaded {len(rows)} items from database")
+
+            # Show what we actually got
+            if rows:
+                for i, row in enumerate(rows):
+                    print(
+                        f"   📦 Item {i + 1}: ID={row['id']}, Name='{row['name']}', Price=₱{row['price_pesos']}, Stock={row['stock']}")
+            else:
+                print("   ⚠️ No items found in database")
 
             self.populate_table(rows)
             self.update_cart_summary()
 
         except Exception as e:
             print(f"❌ Database load error: {e}")
+            self.table.setRowCount(0)
 
     def populate_table(self, rows):
-        """Populate table with items data"""
+        """Populate table with items data - FIXED VERSION"""
         try:
+            print(f"🔄 Populating table with {len(rows)} rows...")
+
+            # Clear the table first
+            self.table.setRowCount(0)
+
+            if len(rows) == 0:
+                print("⚠️ No rows to display")
+                return
+
+            # Set the row count
             self.table.setRowCount(len(rows))
 
             for i, row in enumerate(rows):
-                self._add_table_row(i, row)
+                success = self._add_table_row(i, row)
+                if not success:
+                    print(f"❌ Failed to add row {i}")
+
+            print(f"✅ Table population completed - {len(rows)} rows displayed")
+
+            # Force refresh
+            self.table.viewport().update()
 
         except Exception as e:
             print(f"❌ Table population error: {e}")
+            import traceback
+            traceback.print_exc()
 
     def _add_table_row(self, index, row):
-        """Add a single row to the table"""
-        item_id, name, price_cents, stock = row['id'], row['name'], row['price_cents'], row['stock']
-        price_display = f"₱{price_cents / 100:.2f}"
+        """Add a single row to the table - FIXED VERSION"""
+        try:
+            # Convert row to dict for safe access
+            row_dict = dict(row)
 
-        # Create basic items
-        items_data = [
-            (str(item_id), Qt.AlignmentFlag.AlignCenter),
-            (str(name), Qt.AlignmentFlag.AlignLeft),
-            (price_display, Qt.AlignmentFlag.AlignCenter),
-            (self._get_stock_display(stock), Qt.AlignmentFlag.AlignCenter)
-        ]
+            item_id = row_dict.get('id', 0)
+            name = row_dict.get('name', 'Unknown')
+            stock = row_dict.get('stock', 0)
 
-        for col, (text, alignment) in enumerate(items_data):
-            item = QTableWidgetItem(text)
-            item.setTextAlignment(alignment)
-            item.setFont(QFont("Arial", 10))
+            # Simple, direct price handling
+            price_pesos = row_dict.get('price_pesos', 0.0)
+            if price_pesos is None:
+                price_pesos = 0.0
 
-            # Style stock column
-            if col == 3:
-                self._style_stock_item(item, stock)
+            # Convert to float to ensure proper formatting
+            try:
+                price_pesos = float(price_pesos)
+            except (ValueError, TypeError):
+                price_pesos = 0.0
 
-            self.table.setItem(index, col, item)
+            price_display = f"₱{price_pesos:.2f}"
 
-        # Add cart button
-        self.table.setCellWidget(index, 4, self._create_cart_button(item_id, name, price_cents, stock))
-        self.table.setRowHeight(index, 45)
+            print(f"💰 Row {index}: {name} - Price: {price_pesos} -> Display: {price_display}")
+
+            # Create basic items - ensure all data is valid
+            items_data = [
+                (str(item_id), Qt.AlignmentFlag.AlignCenter),
+                (str(name), Qt.AlignmentFlag.AlignLeft),
+                (price_display, Qt.AlignmentFlag.AlignCenter),
+                (self._get_stock_display(stock), Qt.AlignmentFlag.AlignCenter)
+            ]
+
+            for col, (text, alignment) in enumerate(items_data):
+                item = QTableWidgetItem(text)
+                item.setTextAlignment(alignment)
+                item.setFont(QFont("Arial", 10))
+
+                # Style stock column
+                if col == 3:
+                    self._style_stock_item(item, stock)
+
+                self.table.setItem(index, col, item)
+
+            # Add cart button - pass the actual price_pesos value
+            cart_button = self._create_cart_button(item_id, name, price_pesos, stock)
+            self.table.setCellWidget(index, 4, cart_button)
+            self.table.setRowHeight(index, 45)
+
+            return True
+
+        except Exception as e:
+            print(f"❌ Error adding row {index}: {e}")
+            print(f"   Problematic row data: {dict(row)}")
+            return False
 
     def _get_stock_display(self, stock):
         """Get stock display text"""
@@ -414,46 +519,47 @@ class ItemsView(QWidget):
             item.setBackground(QColor(self.STYLES['success_green']))
             item.setForeground(QColor("#FFFFFF"))
 
-    def _create_cart_button(self, item_id, name, price, stock):
-        """Create add to cart button"""
+    def _create_cart_button(self, item_id, name, price_pesos, stock):
+        """Create add to cart button - uses price_pesos directly"""
         if stock == 0:
             btn = QPushButton("UNAVAILABLE")
             btn.setFixedSize(100, 32)
             btn.setStyleSheet(f"""
-                QPushButton {{
-                    background: {self.STYLES['disabled_gray']};
-                    color: #FFFFFF;
-                    border-radius: 6px;
-                    font-weight: bold;
-                    font-size: 9px;
-                    border: 1px solid #4B5563;
-                }}
-            """)
+                    QPushButton {{
+                        background: {self.STYLES['disabled_gray']};
+                        color: #FFFFFF;
+                        border-radius: 6px;
+                        font-weight: bold;
+                        font-size: 9px;
+                        border: 1px solid #4B5563;
+                    }}
+                """)
             btn.setEnabled(False)
         else:
             btn = QPushButton("ADD TO CART")
             btn.setFixedSize(100, 32)
             btn.setStyleSheet(f"""
-                QPushButton {{
-                    background: {self.STYLES['success_green']};
-                    color: #FFFFFF;
-                    border-radius: 6px;
-                    font-weight: bold;
-                    font-size: 9px;
-                    border: 1px solid #15803D;
-                }}
-                QPushButton:hover {{
-                    background: #22C55E;
-                }}
-                QPushButton:pressed {{
-                    background: #15803D;
-                }}
-            """)
-            btn.clicked.connect(lambda: self.add_to_cart(item_id, name, price, stock))
+                    QPushButton {{
+                        background: {self.STYLES['success_green']};
+                        color: #FFFFFF;
+                        border-radius: 6px;
+                        font-weight: bold;
+                        font-size: 9px;
+                        border: 1px solid #15803D;
+                    }}
+                    QPushButton:hover {{
+                        background: #22C55E;
+                    }}
+                    QPushButton:pressed {{
+                        background: #15803D;
+                    }}
+                """)
+            # Pass price_pesos directly (already in correct format)
+            btn.clicked.connect(lambda: self.add_to_cart(item_id, name, price_pesos, stock))
 
         return btn
 
-    def add_to_cart(self, item_id, name, price, stock):
+    def add_to_cart(self, item_id, name, price_pesos, stock):
         """Add item to cart with error handling"""
         try:
             if not self.cart_view:
@@ -467,13 +573,20 @@ class ItemsView(QWidget):
                                  "3. Contact support if problem persists")
                 return False
 
-            if self.cart_view.add_item(item_id, name, price, stock):
+            print(f"🛒 Adding to cart: {name} - ₱{price_pesos:.2f}")
+
+            # Use clean add_sale method
+            if db_manager.add_sale(item_id, name, price_pesos, 1, "preview_cart"):
+                if hasattr(self.cart_view, 'add_item'):
+                    self.cart_view.add_item(item_id, name, price_pesos, stock)
+
                 self.update_cart_summary()
-                self._show_success("Success", f"✅ {name} added to cart!")
-                # Auto-refresh after adding to cart
+                self._show_success("Success", f"✅ {name} added to cart!\nPrice: ₱{price_pesos:.2f}")
                 self.trigger_immediate_refresh()
                 return True
-            return False
+            else:
+                self._show_error("Error", f"Failed to add {name} to cart")
+                return False
 
         except Exception as e:
             error_msg = f"Failed to add item to cart: {str(e)}"
@@ -484,40 +597,28 @@ class ItemsView(QWidget):
     def update_cart_summary(self):
         """Update cart summary display - FIXED VERSION"""
         try:
-            if self.cart_view:
-                # Get the actual cart summary from cart view
-                summary = self.cart_view.get_cart_summary()
-                print(f"🛒 Cart summary: {summary}")  # Debug log
+            if self.cart_view and hasattr(self.cart_view, 'cart_items'):
+                # Calculate directly from cart items
+                total_items = sum(item['quantity'] for item in self.cart_view.cart_items)
+                total_amount = sum(item['price'] * item['quantity'] for item in self.cart_view.cart_items)
 
-                # Parse the summary to extract items count and total
-                import re
-
-                # Look for patterns like "3 items | ₱5246.00"
-                pattern = r'(\d+)\s+items?\s*\|\s*₱?(\d+\.?\d*)'
-                match = re.search(pattern, summary, re.IGNORECASE)
-
-                if match:
-                    items_count = match.group(1)
-                    total_amount = match.group(2)
-                    # Ensure proper decimal formatting
-                    try:
-                        total_float = float(total_amount)
-                        formatted_total = f"{total_float:.2f}"
-                    except ValueError:
-                        formatted_total = "0.00"
-
-                    self.cart_info.setText(f"{items_count} Items | ₱{formatted_total}")
-                else:
-                    # Fallback: try to extract numbers separately
-                    items_match = re.search(r'(\d+)\s+items?', summary, re.IGNORECASE)
-                    total_match = re.search(r'₱?(\d+\.?\d*)', summary)
-
-                    items_count = items_match.group(1) if items_match else "0"
-                    total_amount = total_match.group(1) if total_match else "0.00"
-
-                    self.cart_info.setText(f"{items_count} Items | ₱{total_amount}")
+                print(f"🛒 Cart summary calculated: {total_items} items, ₱{total_amount:.2f}")
+                self.cart_info.setText(f"{total_items} Items | ₱{total_amount:.2f}")
             else:
-                self.cart_info.setText("0 Items | ₱0.00")
+                # Fallback: count items in sales table
+                try:
+                    cart_items = db_manager.fetch_all(
+                        "SELECT COUNT(*) as count, SUM(price_pesos) as total FROM sales WHERE receipt_id = 'preview_cart'"
+                    )
+                    if cart_items and cart_items[0]['count'] > 0:
+                        count = cart_items[0]['count']
+                        total = cart_items[0]['total'] or 0
+                        self.cart_info.setText(f"{count} Items | ₱{total:.2f}")
+                    else:
+                        self.cart_info.setText("0 Items | ₱0.00")
+                except Exception as e:
+                    print(f"❌ Cart summary fallback error: {e}")
+                    self.cart_info.setText("0 Items | ₱0.00")
 
         except Exception as e:
             print(f"❌ Cart summary error: {e}")
@@ -530,7 +631,8 @@ class ItemsView(QWidget):
                 self.initialize_cart()
 
             if self.cart_view:
-                self.cart_view.update_cart_display()
+                if hasattr(self.cart_view, 'update_cart_display'):
+                    self.cart_view.update_cart_display()
                 self.cart_view.show()
                 self.cart_view.raise_()
                 self.cart_view.activateWindow()
@@ -548,14 +650,13 @@ class ItemsView(QWidget):
 
     def search_items(self, text):
         """Search items with debouncing"""
-        # Clear any existing timer and start new one for debouncing
         if hasattr(self, '_search_timer'):
             self._search_timer.stop()
 
         self._search_timer = QTimer()
         self._search_timer.setSingleShot(True)
         self._search_timer.timeout.connect(lambda: self.load_data())
-        self._search_timer.start(300)  # 300ms debounce
+        self._search_timer.start(300)
 
     def refresh(self):
         """Manual refresh with user feedback"""
@@ -595,12 +696,12 @@ class ItemsView(QWidget):
             dialog.setModal(True)
             dialog.setFixedSize(500, 600)
             dialog.setStyleSheet("""
-                QDialog {
-                    background: #1E90FF;
-                    border: 3px solid #FFD700;
-                    border-radius: 12px;
-                }
-            """)
+                    QDialog {
+                        background: #1E90FF;
+                        border: 3px solid #FFD700;
+                        border-radius: 12px;
+                    }
+                """)
 
             layout = QVBoxLayout(dialog)
             layout.setSpacing(15)
@@ -611,14 +712,14 @@ class ItemsView(QWidget):
             title.setFont(QFont("Arial", 16, QFont.Weight.Bold))
             title.setAlignment(Qt.AlignmentFlag.AlignCenter)
             title.setStyleSheet(f"""
-                QLabel {{
-                    color: #FFFFFF;
-                    background: {self.STYLES['title_background']};
-                    padding: 12px;
-                    border-radius: 8px;
-                    border: 2px solid {self.STYLES['title_text']};
-                }}
-            """)
+                    QLabel {{
+                        color: #FFFFFF;
+                        background: {self.STYLES['title_background']};
+                        padding: 12px;
+                        border-radius: 8px;
+                        border: 2px solid {self.STYLES['title_text']};
+                    }}
+                """)
             layout.addWidget(title)
 
             # Receipt content
@@ -627,15 +728,15 @@ class ItemsView(QWidget):
             receipt_text.setReadOnly(True)
             receipt_text.setFont(QFont("Courier New", 10))
             receipt_text.setStyleSheet("""
-                QTextEdit {
-                    background: #FFFFFF;
-                    border: 2px solid #FFD700;
-                    border-radius: 8px;
-                    padding: 15px;
-                    color: #2F4F4F;
-                    font-family: "Courier New";
-                }
-            """)
+                    QTextEdit {
+                        background: #FFFFFF;
+                        border: 2px solid #FFD700;
+                        border-radius: 8px;
+                        padding: 15px;
+                        color: #2F4F4F;
+                        font-family: "Courier New";
+                    }
+                """)
             layout.addWidget(receipt_text)
 
             # Close button

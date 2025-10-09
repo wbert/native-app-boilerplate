@@ -11,7 +11,7 @@ class CartView(QDialog):
     def __init__(self, sales_view):
         super().__init__(sales_view)
         self.sales_view = sales_view
-        self.receipt_view = None  # ADD THIS LINE - Missing receipt_view attribute
+        self.receipt_view = None
         self.cart_items = []
         self.setWindowTitle("🛒 Your Cart")
         self.setFixedSize(600, 500)
@@ -97,10 +97,10 @@ class CartView(QDialog):
         summary_container = QWidget()
         summary_container.setStyleSheet("""
             QWidget {
-                background: #1E90FF;  /* Changed to blue */
+                background: #1E90FF;
                 border-radius: 8px;
                 padding: 12px;
-                border: none;  /* Removed border */
+                border: none;
             }
         """)
         summary_layout = QHBoxLayout(summary_container)
@@ -234,8 +234,8 @@ class CartView(QDialog):
                 name_item.setFont(QFont("Arial", 10))
                 self.cart_table.setItem(row, 0, name_item)
 
-                # Price
-                price_display = f"₱{item['price'] / 100:.2f}"
+                # Price - REMOVED CENT DIVISION
+                price_display = f"₱{item['price']:.2f}"
                 price_item = QTableWidgetItem(price_display)
                 price_item.setTextAlignment(Qt.AlignmentFlag.AlignCenter | Qt.AlignmentFlag.AlignVCenter)
                 price_item.setFont(QFont("Arial", 10))
@@ -286,16 +286,16 @@ class CartView(QDialog):
             QMessageBox.information(self, "Removed", f"{item_name} removed from cart!")
 
     def update_summary(self):
-        """Update cart summary"""
+        """Update cart summary - REMOVED CENT DIVISION"""
         total_items = sum(item['quantity'] for item in self.cart_items)
-        total_amount = sum(item['price'] * item['quantity'] for item in self.cart_items) / 100
+        total_amount = sum(item['price'] * item['quantity'] for item in self.cart_items)
 
         self.summary_label.setText(f"Items: {total_items} | Total: ₱{total_amount:.2f}")
 
     def get_cart_summary(self):
-        """Get cart summary for external display"""
+        """Get cart summary for external display - REMOVED CENT DIVISION"""
         total_items = sum(item['quantity'] for item in self.cart_items)
-        total_amount = sum(item['price'] * item['quantity'] for item in self.cart_items) / 100
+        total_amount = sum(item['price'] * item['quantity'] for item in self.cart_items)
         return f"{total_items} items | ₱{total_amount:.2f}"
 
     def checkout(self):

@@ -22,12 +22,12 @@ class ItemsView(QWidget):
         # Initialize database and service
         try:
             conn = get_conn()
-            # Ensure items table exists without note column
+            # Ensure items table exists with price_pesos
             conn.execute("""
                 CREATE TABLE IF NOT EXISTS items (
                     id INTEGER PRIMARY KEY AUTOINCREMENT,
                     name TEXT NOT NULL,
-                    price_cents INTEGER NOT NULL,
+                    price_pesos REAL NOT NULL,  -- CHANGED: price_pesos instead of price_cents
                     stock INTEGER NOT NULL DEFAULT 0
                 )
             """)
@@ -145,10 +145,10 @@ class ItemsView(QWidget):
                 self.price.setFocus()
                 return
 
-            # Validate price format
+            # Validate price format - USE PESOS DIRECTLY
             try:
-                pesos = float(price_text)
-                if pesos <= 0:
+                price_pesos = float(price_text)
+                if price_pesos <= 0:
                     msg = QMessageBox(self)
                     msg.setWindowTitle("Input Error")
                     msg.setText("Price must be greater than 0!")
@@ -157,7 +157,7 @@ class ItemsView(QWidget):
                     msg.exec()
                     self.price.setFocus()
                     return
-                price_cents = int(round(pesos * 100))
+                # NO CONVERSION TO CENTS NEEDED - use pesos directly
             except ValueError:
                 msg = QMessageBox(self)
                 msg.setWindowTitle("Input Error")
@@ -171,8 +171,8 @@ class ItemsView(QWidget):
             stock = int(self.stock.value())
 
             if self._editing_id is None:
-                # Create new item
-                self.service.create(name, price_cents, stock)
+                # Create new item - USE PESOS DIRECTLY
+                self.service.create(name, price_pesos, stock)  # CHANGED: price_pesos instead of price_cents
                 msg = QMessageBox(self)
                 msg.setWindowTitle("Success")
                 msg.setText(f"Item '{name}' added successfully!")
@@ -180,11 +180,11 @@ class ItemsView(QWidget):
                 msg.setStyleSheet("QMessageBox { background-color: white; color: black; }")
                 msg.exec()
             else:
-                # Update existing item
+                # Update existing item - USE PESOS DIRECTLY
                 it = Item(
                     id=self._editing_id,
                     name=name,
-                    price_cents=price_cents,
+                    price_pesos=price_pesos,  # CHANGED: price_pesos instead of price_cents
                     stock=stock,
                 )
                 self.service.update(it)
@@ -257,8 +257,9 @@ class ItemsView(QWidget):
             if col == 1:  # Name
                 current_item.name = new_value
             elif col == 2:  # Price
-                price_cents = int(float(new_value.replace("₱", "")) * 100)
-                current_item.price_cents = price_cents
+                # USE PESOS DIRECTLY - no conversion needed
+                price_pesos = float(new_value.replace("₱", ""))
+                current_item.price_pesos = price_pesos  # CHANGED: price_pesos instead of price_cents
             elif col == 3:  # Stock
                 current_item.stock = int(new_value)
 
