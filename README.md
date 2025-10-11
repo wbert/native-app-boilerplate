@@ -159,8 +159,7 @@ Planned Enhancements
  - Advanced reporting dashboard
  - Supplier management
 
- Feature Requests
-We welcome feature suggestions! Please submit through our issue tracker.
+
 
 📄 License
 This project is licensed for educational and commercial use. See LICENSE file for details.
