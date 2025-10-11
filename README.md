@@ -1,36 +1,45 @@
-Food Service POS System
+# Food Service POS System
+
 A modern, feature-rich Point of Sale (POS) system designed for food service businesses. Built with Python and PyQt6, this system provides comprehensive inventory management, sales processing, and receipt generation capabilities.
 
-✨ Features
-🏪 Core Functionality
-Product Catalog - Browse and search menu items with real-time inventory
+![POS System](https://img.shields.io/badge/Python-3.8%2B-blue)
+![PyQt6](https://img.shields.io/badge/PyQt6-GUI-green)
+![SQLite](https://img.shields.io/badge/SQLite-Database-lightgrey)
+![Status](https://img.shields.io/badge/Status-Ready%20for%20Use-brightgreen)
 
- - Shopping Cart - Add, remove, and manage items with quantity controls
+## ✨ Features
 
- - Sales Processing - Complete transactions with automatic calculations
+### 🏪 Core Functionality
+- **Product Catalog** - Browse and search menu items with real-time inventory
+- **Shopping Cart** - Add, remove, and manage items with quantity controls
+- **Sales Processing** - Complete transactions with automatic calculations
+- **Receipt Generation** - Professional receipts with tax computation (12% VAT)
+- **Inventory Management** - Real-time stock tracking and automatic updates
 
- - Receipt Generation - Professional receipts with tax computation (12% VAT)
+### 🎨 User Experience
+- **Modern UI** - Clean, intuitive interface with color-coded stock status
+- **Real-time Updates** - Live inventory monitoring with auto-refresh
+- **Search & Filter** - Quick product search with debounced input
+- **Responsive Design** - Optimized for various screen sizes
 
- - Inventory Management - Real-time stock tracking and automatic updates
+### 📊 Business Tools
+- **Sales Analytics** - Track total sales and transaction counts
+- **Receipt History** - Complete transaction records with searchable history
+- **Stock Alerts** - Visual warnings for low inventory
+- **Bulk Operations** - Efficient processing of multiple items
 
-🎨 User Experience
- - Modern UI - Clean, intuitive interface with color-coded stock status
+## 🚀 Quick Start
 
- - Real-time Updates - Live inventory monitoring with auto-refresh
+### Prerequisites
+- Python 3.8 or higher
+- PyQt6 library
 
- - Search & Filter - Quick product search with debounced input
+### Installation
 
- - Responsive Design - Optimized for various screen sizes
-
-📊 Business Tools
- - Sales Analytics - Track total sales and transaction counts
-
- - Receipt History - Complete transaction records with searchable history
-
- - Stock Alerts - Visual warnings for low inventory
-
- - Bulk Operations - Efficient processing of multiple items
-
+1. **Clone the repository**
+   ```bash
+   git clone https://github.com/franczsy/native-app-boilerplate.git
+   cd native-app-boilerplate
 🚀 Quick Start
 Prerequisites
 Python 3.8 or higher
