@@ -96,8 +96,7 @@ Accessing Reports
 -Track transaction counts and revenue
 
 🗃️ Database Schema
-The system uses SQLite with three main tables:
-<table><thead><tr><th><span>Column</span></th><th><span>Type</span></th><th><span>Description</span></th></tr></thead><tbody><tr><td><span>id</span></td><td><span>INTEGER</span></td><td><span>Primary key</span></td></tr><tr><td><span>item_id</span></td><td><span>INTEGER</span></td><td><span>Foreign key to items</span></td></tr><tr><td><span>item_name</span></td><td><span>TEXT</span></td><td><span>Product name at time of sale</span></td></tr><tr><td><span>price_pesos</span></td><td><span>REAL</span></td><td><span>Price at time of sale</span></td></tr><tr><td><span>quantity</span></td><td><span>INTEGER</span></td><td><span>Quantity sold</span></td></tr><tr><td><span>receipt_id</span></td><td><span>TEXT</span></td><td><span>Linked receipt number</span></td></tr><tr><td><span>created_at</span></td><td><span>TIMESTAMP</span></td><td><span>Sale timestamp</span></td></tr></tbody></table>
+<table><thead><tr><th><span>Column</span></th><th><span>Type</span></th><th><span>Description</span></th></tr></thead><tbody><tr><td><span>id</span></td><td><span>INTEGER</span></td><td><span>Primary key</span></td></tr><tr><td><span>name</span></td><td><span>TEXT</span></td><td><span>Product name</span></td></tr><tr><td><span>price_pesos</span></td><td><span>REAL</span></td><td><span>Price in Philippine Peso</span></td></tr><tr><td><span>stock</span></td><td><span>INTEGER</span></td><td><span>Current inventory</span></td></tr><tr><td><span>created_at</span></td><td><span>TIMESTAMP</span></td><td><span>Creation timestamp</span></td></tr></tbody></table>
 
 Sales Table
 
@@ -146,6 +145,9 @@ Planned Enhancements
  - Barcode scanning integration
  - Advanced reporting dashboard
  - Supplier management
+
+Performance Featured
+<ul><li><p class="ds-markdown-paragraph"><strong><span>Debounced Search</span></strong><span>: 300ms delay to optimize queries</span></p></li><li><p class="ds-markdown-paragraph"><strong><span>Auto-refresh</span></strong><span>: 10-second inventory updates</span></p></li><li><p class="ds-markdown-paragraph"><strong><span>Efficient Queries</span></strong><span>: Optimized database operations</span></p></li><li><p class="ds-markdown-paragraph"><strong><span>Memory Management</span></strong><span>: Proper resource cleanup</span></p></li></ul>
 
 
 
