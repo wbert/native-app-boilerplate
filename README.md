@@ -68,18 +68,6 @@ pip install -r requirements.txt
 ```
 python -m app.main
 ```
-<th><span><food-service-pos/
-├── app/
-│   ├── core/
-│   │   └── db_manager.py          # Database management
-│   ├── views/
-│   │   ├── ItemsView.py           # Product catalog
-│   │   ├── CartView.py            # Shopping cart
-│   │   ├── SalesView.py           # Sales processing
-│   │   └── ReceiptView.py         # Receipt system
-│   └── main.py                    # Application entry point
-├── app.db                         # SQLite database (auto-created)
-└── README.md></span></th>
 
 
 
